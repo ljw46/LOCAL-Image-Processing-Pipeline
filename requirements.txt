@@ -1,0 +1,6 @@
+fastapi
+websockets 
+aiokafka 
+pillow
+uvicorn
+python-multipart

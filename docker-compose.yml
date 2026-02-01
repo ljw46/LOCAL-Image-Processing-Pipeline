@@ -1,0 +1,47 @@
+version: '3.7'
+services:
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:latest
+    container_name: redpanda-broker
+    command:
+      - redpanda start
+      - --smp 1
+      - --overprovisioned
+      - --node-id 0
+      # Internal listener for Console (uses service name 'redpanda' + port 29092)
+      - --kafka-addr PLAINTEXT://0.0.0.0:29092,OUTSIDE://0.0.0.0:9092
+      # External listener for client connections (local machine)
+      - --advertise-kafka-addr PLAINTEXT://redpanda:29092,OUTSIDE://localhost:9092
+      - --pandaproxy-addr 0.0.0.0:8082
+      - --advertise-pandaproxy-addr localhost:8082
+    ports:
+      - 8081:8081  # Schema Registry
+      - 8082:8082  # PandaProxy
+      - 9092:9092  # Kafka External Listener
+      - 9644:9644  # Admin API
+      - 29092:29092 # Kafka Internal Listener
+
+  console:
+    image: docker.redpanda.com/redpandadata/console:latest
+    container_name: redpanda-console
+    
+    # *** MIRRORING THE SUCCESSFUL DOCKER RUN ***
+    # Using environment variables instead of the strict YAML file
+    environment:
+      # Kafka brokers (using the internal service name and port)
+      KAFKA_BROKERS: "redpanda:29092"
+      
+      # Schema Registry (using internal service name and port)
+      KAFKA_SCHEMAREGISTRY_URLS: "http://redpanda:8081"
+      
+      # Redpanda Admin API (using internal service name and port)
+      REDPANDA_ADMINAPI_URLS: "http://redpanda:9644"
+      
+      # Enable a readiness check to wait for the services to be ready
+      KAFKA_READINESS_TOPIC: "redpanda-readiness" 
+      
+    ports:
+      - "8080:8080"
+      
+    depends_on:
+      - redpanda
